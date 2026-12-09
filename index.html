@@ -1,21 +1,30 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="light">
+<html lang="id" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FiveMart ~ Sistem Penjualan</title>
+  <title>FiveMart — Sistem Informasi Penjualan Retail</title>
+
+  <!-- Font Utama: Plus Jakarta Sans & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Library Grafik Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Stylesheet Terpisah -->
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
-  <!-- HALAMAN LOGIN -->
+  <!-- ===================================================== -->
+  <!-- HALAMAN LOGIN (PILIH ROLE: ADMIN/MANAGER ATAU KASIR)  -->
+  <!-- ===================================================== -->
   <div id="loginView" class="login-wrapper">
     <button type="button" class="theme-toggle login-theme-btn" data-theme-toggle aria-label="Ganti tema">
       <span class="theme-icon" aria-hidden="true"></span>
-      <span class="theme-label">Mode Gelap</span>
+      <span class="theme-label">Mode Terang</span>
     </button>
 
     <div class="login-card">
@@ -25,352 +34,1437 @@
           <span class="brand-badge">FM</span>
           <div>
             <h1>FiveMart</h1>
-            <p>Sistem Kasir &amp; Inventaris Toko</p>
+            <p>Sistem Penjualan &amp; Operasional Retail</p>
           </div>
         </div>
 
         <form id="loginForm" class="form-stack">
+          <input type="hidden" id="loginRole" value="manager" />
+
+          <div class="field">
+            <label>Masuk Sebagai</label>
+            <div class="role-selector">
+              <button type="button" class="role-option active" data-select-role="manager" aria-pressed="true">
+                <span class="role-option-head">
+                  <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                  Admin / Manager
+                </span>
+                <span class="role-option-desc">Produk, pelanggan, member, promo &amp; laporan</span>
+              </button>
+
+              <button type="button" class="role-option" data-select-role="kasir" aria-pressed="false">
+                <span class="role-option-head">
+                  <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 10h12M6 14h4M14 14h4"/></svg>
+                  Kasir
+                </span>
+                <span class="role-option-desc">Transaksi harian, struk, cek stok &amp; member</span>
+              </button>
+            </div>
+          </div>
+
           <div class="field">
             <label for="loginUser">Username</label>
-            <input type="text" id="loginUser" placeholder="Nama admin" autocomplete="on" required />
+            <input type="text" id="loginUser" value="Admin Manager" placeholder="Masukkan nama pengguna" required />
           </div>
+
           <div class="field">
             <label for="loginPass">Password</label>
-            <input type="password" id="loginPass" placeholder="Masukkan password" required />
+            <input type="password" id="loginPass" value="123456" placeholder="Bebas isi password" required />
           </div>
-          <button type="submit" class="btn btn-primary btn-full">LOGIN</button>
+
+          <button type="submit" id="btnLoginSubmit" class="btn btn-primary btn-full">Masuk sebagai Admin / Manager</button>
         </form>
+        <p class="login-hint">Pilih role di atas, masukkan username sesuai petugas, dan password bebas.</p>
       </div>
     </div>
   </div>
 
-  <!-- APLIKASI UTAMA -->
+  <!-- ===================================================== -->
+  <!-- APLIKASI UTAMA (APP SHELL)                            -->
+  <!-- ===================================================== -->
   <div id="appView" class="app-shell hidden">
-    <!-- NAVIGASI ATAS -->
-    <header class="navbar">
-      <div class="navbar-inner">
-        <div class="nav-left">
-          <div class="nav-brand">
-            <span class="brand-badge sm">FM</span>
-            <span class="brand-name">FiveMart</span>
-          </div>
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
 
-          <nav class="nav-tabs" aria-label="Menu utama">
-            <button class="nav-tab active" data-page="dashboard">Dashboard</button>
-            <button class="nav-tab" data-page="inventaris">Inventaris</button>
-            <button class="nav-tab" data-page="penjualan">Penjualan</button>
-          </nav>
+    <!-- SIDEBAR NAVIGASI -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-head">
+        <div class="sidebar-brand">
+          <span class="brand-badge sm">FM</span>
+          <div class="sidebar-brand-text">
+            <strong>FiveMart</strong>
+            <span id="sidebarRoleSub">Panel Manager</span>
+          </div>
+        </div>
+        <button type="button" id="btnCloseSidebar" class="sidebar-close" aria-label="Tutup menu">&times;</button>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Menu utama">
+        <!-- MENU ROLE: ADMIN / MANAGER -->
+        <div class="nav-group-label" data-roles="manager">Ringkasan</div>
+        <button type="button" class="nav-item active" data-page="dashboard" data-roles="manager">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          Dashboard
+        </button>
+
+        <div class="nav-group-label" data-roles="manager">Manajemen Toko</div>
+        <button type="button" class="nav-item" data-page="produk" data-roles="manager">
+          <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          Manajemen Produk
+        </button>
+        <button type="button" class="nav-item" data-page="pelanggan" data-roles="manager">
+          <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Pelanggan
+        </button>
+        <button type="button" class="nav-item" data-page="membership" data-roles="manager">
+          <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Membership &amp; Reward
+        </button>
+        <button type="button" class="nav-item" data-page="promosi" data-roles="manager">
+          <svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          Promosi &amp; Diskon
+        </button>
+
+        <div class="nav-group-label" data-roles="manager">Evaluasi</div>
+        <button type="button" class="nav-item" data-page="analisis-laporan" data-roles="manager">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          Analisis &amp; Laporan
+        </button>
+
+        <!-- MENU ROLE: KASIR -->
+        <div class="nav-group-label" data-roles="kasir">Operasional Kasir</div>
+        <button type="button" class="nav-item" data-page="transaksi" data-roles="kasir">
+          <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          Kasir &amp; Transaksi
+        </button>
+        <button type="button" class="nav-item" data-page="kasir-katalog" data-roles="kasir">
+          <svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          Cek Katalog &amp; Stok
+        </button>
+        <button type="button" class="nav-item" data-page="kasir-member" data-roles="kasir">
+          <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+          Member &amp; Tukar Poin
+        </button>
+        <button type="button" class="nav-item" data-page="kasir-promo" data-roles="kasir">
+          <svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          Promo Berlaku
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <span>Tekan <kbd class="mono">/</kbd> untuk cari</span>
+        <span id="sidebarClock" class="mono">00:00</span>
+      </div>
+    </aside>
+
+    <!-- KONTEN KANAN -->
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="btnOpenSidebar" class="menu-btn" aria-label="Buka menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <span id="topbarTitle" class="topbar-title">Ringkasan Toko</span>
         </div>
 
-        <div class="nav-right">
+        <div class="topbar-right">
+          <button type="button" id="btnManagerAlerts" class="alert-bell-btn hidden" aria-label="Notifikasi stok dari kasir">
+            <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span>Info Stok</span>
+            <span id="alertBadgeCount" class="alert-count-dot hidden">0</span>
+          </button>
+          <button type="button" id="btnBackupJson" class="btn btn-ghost btn-xs hidden" title="Unduh cadangan data toko (.json)">Backup</button>
+          <button type="button" id="btnRestoreJson" class="btn btn-ghost btn-xs hidden" title="Pulihkan data toko dari file backup (.json)">Restore</button>
+          <input type="file" id="restoreJsonInput" accept="application/json,.json" class="hidden" />
+          <button type="button" id="btnResetAll" class="btn btn-danger-outline btn-xs">Reset</button>
+          <div class="nav-divider"></div>
           <button type="button" class="theme-toggle" data-theme-toggle aria-label="Ganti tema">
             <span class="theme-icon" aria-hidden="true"></span>
-            <span class="theme-label">Mode Gelap</span>
+            <span class="theme-label">Mode Terang</span>
           </button>
-
           <div class="nav-divider"></div>
-
           <div class="nav-user">
-            <span id="displayUsername">Kasir</span>
-            <button id="btnLogout" class="btn-text">Keluar</button>
+            <span id="displayRoleBadge" class="role-pill role-pill-manager">Admin / Manager</span>
+            <strong id="displayUsername">Admin Manager</strong>
+            <button type="button" id="btnLogout" class="btn-text">Keluar</button>
           </div>
         </div>
-      </div>
-    </header>
+      </header>
 
-    <!-- KONTEN UTAMA -->
-    <main class="main-content">
-      <div class="container">
+      <main class="main-content">
+        <div class="container">
 
-        <!-- ======================================= -->
-        <!-- HALAMAN 1: DASHBOARD                    -->
-        <!-- ======================================= -->
-        <section id="page-dashboard" class="page active">
-          <div class="page-header">
-            <div>
-              <h2 class="page-heading">Ringkasan Toko</h2>
-              <p class="page-meta" id="todayLabel">Hari ini</p>
-            </div>
-            <div class="page-actions">
-              <button class="btn btn-outline" data-goto="inventaris">+ Tambah Barang</button>
-              <button class="btn btn-primary" data-goto="penjualan">Catat Penjualan</button>
-            </div>
-          </div>
-
-          <!-- Ringkasan Utama -->
-          <div class="metrics-grid">
-            <div class="metric-card">
-              <span class="metric-label">Total Omzet</span>
-              <strong class="metric-num" id="dashTotalRevenue">Rp0</strong>
-              <span class="metric-foot">Penjualan kotor hari ini</span>
-            </div>
-
-            <div class="metric-card metric-highlight">
-              <span class="metric-label">Estimasi Laba</span>
-              <strong class="metric-num" id="dashTotalProfit">Rp0</strong>
-              <span class="metric-foot" id="dashProfitSub">Harga jual dikurangi modal</span>
-            </div>
-
-            <div class="metric-card">
-              <span class="metric-label">Barang Terjual</span>
-              <strong class="metric-num" id="dashTotalSold">0 pcs</strong>
-              <span class="metric-foot" id="dashTotalTx">0 transaksi tercatat</span>
-            </div>
-
-            <div class="metric-card">
-              <span class="metric-label">Stok Tersedia</span>
-              <strong class="metric-num" id="dashTotalStock">0 pcs</strong>
-              <span class="metric-foot" id="dashTotalJenis">0 jenis barang</span>
-            </div>
-          </div>
-
-          <!-- Grafik Penjualan per Jam -->
-          <div class="card section-gap">
-            <div class="card-head">
+          <!-- ================================================= -->
+          <!-- 1. DASHBOARD (MANAGER)                            -->
+          <!-- ================================================= -->
+          <section id="page-dashboard" class="page active">
+            <div class="page-header">
               <div>
-                <h3>Aktivitas Penjualan per Jam</h3>
-                <p class="card-sub">Jumlah barang laku pada pukul 06:00 – 23:00</p>
+                <h2 class="page-heading">Ringkasan Toko</h2>
+                <p class="page-meta" id="todayLabel">Hari ini</p>
               </div>
-              <span class="peak-badge" id="peakHourText">Belum ada transaksi</span>
-            </div>
-            <div class="card-body">
-              <div class="chart-stage">
-                <div class="chart-guides" aria-hidden="true">
-                  <span></span>
-                  <span></span>
-                  <span></span>
-                </div>
-                <div id="hourlyChart" class="chart-bars"></div>
-                <div id="chartEmptyNote" class="chart-empty-note">
-                  Grafik akan terisi otomatis setelah penjualan dicatat.
-                </div>
+              <div class="page-actions">
+                <button type="button" class="btn btn-outline" id="btnQuickAddProd">+ Tambah Produk</button>
+                <button type="button" class="btn btn-primary" data-goto="analisis-laporan">Buka Laporan</button>
               </div>
             </div>
-          </div>
 
-          <!-- Dua Tabel Ringkasan -->
-          <div class="two-col">
-            <div class="card">
+            <!-- 6 KARTU METRIK UTAMA -->
+            <div class="metrics-grid-6">
+              <div class="metric-card metric-highlight">
+                <span class="metric-label">Total Pendapatan</span>
+                <strong class="metric-num" id="dashTotalPendapatan">Rp0</strong>
+                <span class="metric-foot" id="dashProfitFoot">Estimasi laba: Rp0 (margin 0%)</span>
+              </div>
+              <div class="metric-card">
+                <span class="metric-label">Total Transaksi</span>
+                <strong class="metric-num" id="dashTotalTransaksi">0</strong>
+                <span class="metric-foot" id="dashTransaksiSub">0 Lunas · 0 Belum Lunas · 0 Batal</span>
+              </div>
+              <div class="metric-card">
+                <span class="metric-label">Total Produk</span>
+                <strong class="metric-num" id="dashTotalProduk">0</strong>
+                <span class="metric-foot" id="dashProdukSub">0 Aktif · 0 Tidak Aktif</span>
+              </div>
+              <div class="metric-card">
+                <span class="metric-label">Total Pelanggan</span>
+                <strong class="metric-num" id="dashTotalPelanggan">0</strong>
+                <span class="metric-foot">Pelanggan terdaftar di toko</span>
+              </div>
+              <div class="metric-card">
+                <span class="metric-label">Total Member</span>
+                <strong class="metric-num" id="dashTotalMember">0</strong>
+                <span class="metric-foot" id="dashMemberSub">0% dari total pelanggan</span>
+              </div>
+              <div class="metric-card">
+                <span class="metric-label">Produk Terlaris</span>
+                <strong class="metric-num" id="dashTopProduct" style="font-size:15px;font-family:inherit">-</strong>
+                <span class="metric-foot" id="dashTopProductSub">0 unit terjual (Lunas)</span>
+              </div>
+            </div>
+
+            <!-- GRAFIK AKTIVITAS PENJUALAN -->
+            <div class="card section-gap">
               <div class="card-head">
-                <h3>Ringkasan Inventaris</h3>
-                <button class="link-action" data-goto="inventaris">Kelola semua &rarr;</button>
-              </div>
-              <div class="table-wrap">
-                <table class="tbl">
-                  <thead>
-                    <tr>
-                      <th>Barang</th>
-                      <th class="num">Harga</th>
-                      <th class="num">Stok</th>
-                      <th class="num">Laku</th>
-                    </tr>
-                  </thead>
-                  <tbody id="dashInvBody"></tbody>
-                </table>
-              </div>
-            </div>
-
-            <div class="card">
-              <div class="card-head">
-                <h3>Penjualan Terakhir</h3>
-                <button class="link-action" data-goto="penjualan">Lihat riwayat &rarr;</button>
-              </div>
-              <div class="table-wrap">
-                <table class="tbl">
-                  <thead>
-                    <tr>
-                      <th>Jam</th>
-                      <th>Barang</th>
-                      <th class="num">Qty</th>
-                      <th class="num">Omzet</th>
-                    </tr>
-                  </thead>
-                  <tbody id="dashSalesBody"></tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ======================================= -->
-        <!-- HALAMAN 2: INVENTARIS BARANG            -->
-        <!-- ======================================= -->
-        <section id="page-inventaris" class="page">
-          <div class="page-header">
-            <div>
-              <h2 class="page-heading">Inventaris Barang</h2>
-              <p class="page-meta">Menambah,mengelola inventaris barang</p>
-            </div>
-          </div>
-
-          <div class="workspace-grid">
-            <div class="card sticky-panel">
-              <div class="card-head">
-                <h3>Tambah Barang</h3>
-              </div>
-              <form id="formInventory" class="card-body form-stack">
-                <div class="field">
-                  <label for="invName">Nama Barang</label>
-                  <input type="text" id="invName" placeholder="Contoh: Teh Pucuk 350ml" required />
-                </div>
-
-                <div class="field-2">
-                  <div class="field">
-                    <label for="invCategory">Kategori</label>
-                    <select id="invCategory" required>
-                      <option value="minuman">Minuman</option>
-                      <option value="makanan">Makanan &amp; Mi</option>
-                      <option value="camilan">Camilan</option>
-                      <option value="harian">Kebutuhan Harian</option>
-                    </select>
-                  </div>
-                  <div class="field">
-                    <label for="invDate">Tanggal Masuk</label>
-                    <input type="date" id="invDate" required />
-                  </div>
-                </div>
-
-                <div class="field-2">
-                  <div class="field">
-                    <label for="invBuy">Harga Modal (Rp)</label>
-                    <input type="number" id="invBuy" min="0" step="100" placeholder="2500" required />
-                  </div>
-                  <div class="field">
-                    <label for="invSell">Harga Jual (Rp)</label>
-                    <input type="number" id="invSell" min="0" step="100" placeholder="3500" required />
-                  </div>
-                </div>
-
-                <div class="field">
-                  <label for="invStock">Stok Awal (pcs)</label>
-                  <input type="number" id="invStock" min="1" placeholder="20" required />
-                </div>
-
-                <button type="submit" class="btn btn-primary btn-full">Simpan ke Inventaris</button>
-              </form>
-            </div>
-
-            <div class="card">
-              <div class="card-head card-head-tools">
                 <div>
-                  <h3>Daftar Barang</h3>
-                  <p class="card-sub" id="invCountLabel">0 barang terdaftar</p>
+                  <h3>Aktivitas Penjualan</h3>
+                  <p class="card-sub">Pendapatan harian dari transaksi berstatus Lunas</p>
                 </div>
-                <input type="search" id="invSearch" class="search-input" placeholder="Cari nama barang..." />
+                <button type="button" class="link-action" data-goto="analisis-laporan">Lihat analisis lengkap &rarr;</button>
+              </div>
+              <div class="card-body">
+                <div class="chart-box"><canvas id="dashSalesChart"></canvas></div>
+              </div>
+            </div>
+
+            <!-- DUA TABEL RINGKASAN -->
+            <div class="two-col">
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h3>Produk Terlaris</h3>
+                    <p class="card-sub">Berdasarkan jumlah unit terjual (Lunas)</p>
+                  </div>
+                  <button type="button" class="link-action" data-goto="produk">Kelola produk &rarr;</button>
+                </div>
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Produk</th>
+                        <th>Kategori</th>
+                        <th class="num">Terjual</th>
+                        <th class="num">Omzet</th>
+                      </tr>
+                    </thead>
+                    <tbody id="dashBestProdBody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h3>Transaksi Terbaru</h3>
+                    <p class="card-sub">Klik Detail untuk melihat struk transaksi</p>
+                  </div>
+                  <button type="button" class="link-action" data-goto="analisis-laporan">Buka laporan &rarr;</button>
+                </div>
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>ID Transaksi</th>
+                        <th>Pelanggan</th>
+                        <th class="num">Total</th>
+                        <th>Status</th>
+                        <th class="num">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="dashRecentTxBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ================================================= -->
+          <!-- 2. MANAJEMEN PRODUK (MANAGER)                     -->
+          <!-- ================================================= -->
+          <section id="page-produk" class="page">
+            <div class="page-header">
+              <div>
+                <h2 class="page-heading">Manajemen Produk</h2>
+                <p class="page-meta">Kelola kode barang, harga modal, harga jual, stok, kadaluarsa, dan status produk.</p>
+              </div>
+              <div class="page-actions">
+                <button type="button" id="btnOpenAddProduct" class="btn btn-primary">+ Tambah Produk</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Daftar Produk Toko</h3>
+                  <p class="card-sub" id="prodCountLabel">0 produk terdaftar</p>
+                </div>
+                <div class="filter-bar">
+                  <input type="search" id="prodSearch" class="search-input" placeholder="Cari ID, nama, keterangan..." />
+                  <select id="prodFilterCat" class="filter-select">
+                    <option value="all">Semua Kategori</option>
+                    <option value="Minuman">Minuman</option>
+                    <option value="Makanan & Mi">Makanan &amp; Mi</option>
+                    <option value="Camilan">Camilan</option>
+                    <option value="Kebutuhan Harian">Kebutuhan Harian</option>
+                    <option value="Perawatan Diri">Perawatan Diri</option>
+                    <option value="Elektronik Ringan">Elektronik Ringan</option>
+                  </select>
+                  <select id="prodFilterStatus" class="filter-select">
+                    <option value="all">Semua Status</option>
+                    <option value="Aktif">Aktif</option>
+                    <option value="Tidak Aktif">Tidak Aktif</option>
+                  </select>
+                  <select id="prodFilterExpiry" class="filter-select">
+                    <option value="all">Semua Kadaluarsa</option>
+                    <option value="soon">Segera Exp (&le; 30 hr)</option>
+                    <option value="expired">Sudah Kadaluarsa</option>
+                    <option value="safe">Aman / Tanpa Exp</option>
+                  </select>
+                </div>
               </div>
               <div class="table-wrap">
                 <table class="tbl">
                   <thead>
                     <tr>
-                      <th>Nama Barang</th>
+                      <th>ID Produk</th>
+                      <th>Nama Produk</th>
                       <th>Kategori</th>
-                      <th>Masuk</th>
                       <th class="num">Modal</th>
-                      <th class="num">Jual</th>
+                      <th class="num">Harga Jual</th>
                       <th class="num">Stok</th>
-                      <th class="num">Laku</th>
+                      <th>Kadaluarsa</th>
+                      <th>Status</th>
                       <th class="num">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody id="fullInvBody"></tbody>
+                  <tbody id="prodTableBody"></tbody>
                 </table>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <!-- ======================================= -->
-        <!-- HALAMAN 3: CATAT PENJUALAN              -->
-        <!-- ======================================= -->
-        <section id="page-penjualan" class="page">
-          <div class="page-header">
-            <div>
-              <h2 class="page-heading">Catat Penjualan</h2>
-              <p class="page-meta">Input barang laku dan memperbarui laporan.</p>
-            </div>
-          </div>
-
-          <div class="workspace-grid">
-            <div class="card sticky-panel">
-              <div class="card-head">
-                <h3>Transaksi Baru</h3>
+          <!-- ================================================= -->
+          <!-- 3. KASIR & TRANSAKSI PENJUALAN (KASIR)            -->
+          <!-- ================================================= -->
+          <section id="page-transaksi" class="page">
+            <div class="page-header">
+              <div>
+                <h2 class="page-heading">Kasir &amp; Transaksi Penjualan</h2>
+                <p class="page-meta">Catat penjualan harian, hitung kembalian, cetak struk, atau kabari Manager saat stok menipis.</p>
               </div>
-              <form id="formSale" class="card-body form-stack">
-                <div class="field">
-                  <label for="saleItem">Pilih Barang</label>
-                  <select id="saleItem" required></select>
-                </div>
+              <div class="page-actions">
+                <button type="button" id="btnKasirAlertFromTx" class="btn btn-outline">Ingatkan Stok ke Manager</button>
+                <button type="button" id="btnOpenAddTx" class="btn btn-primary">+ Tambah Transaksi</button>
+              </div>
+            </div>
 
-                <div class="field-2">
+            <!-- RINGKASAN SHIFT KASIR HARI INI -->
+            <div class="metrics-grid-4">
+              <div class="metric-card metric-highlight">
+                <span class="metric-label">Omzet Shift Hari Ini</span>
+                <strong class="metric-num" id="kasirTodayRev">Rp0</strong>
+                <span class="metric-foot" id="kasirTodayDate">Hari ini</span>
+                <span class="shift-split mono" id="kasirShiftBreakdown">Tunai Rp0 · TF Rp0 · QRIS Rp0</span>
+              </div>
+              <div class="metric-card">
+                <span class="metric-label">Transaksi Hari Ini</span>
+                <strong class="metric-num" id="kasirTodayTx">0</strong>
+                <span class="metric-foot" id="kasirTodayTxSub">0 Lunas · 0 Belum Lunas</span>
+              </div>
+              <div class="metric-card">
+                <span class="metric-label">Menunggu Pelunasan</span>
+                <strong class="metric-num text-amber" id="kasirPendingTx">0</strong>
+                <span class="metric-foot">Total transaksi Belum Lunas</span>
+              </div>
+              <div class="metric-card">
+                <span class="metric-label">Stok Mau Habis</span>
+                <strong class="metric-num text-maroon" id="kasirLowStockCount">0 barang</strong>
+                <span class="metric-foot" id="kasirLowStockHint">Stok &le; 5 pcs</span>
+              </div>
+            </div>
+
+            <div class="card section-gap">
+              <div class="card-body">
+                <div class="filter-bar">
                   <div class="field">
-                    <label for="saleQty">Jumlah (pcs)</label>
-                    <input type="number" id="saleQty" min="1" value="1" required />
+                    <label for="txSearch">Cari Transaksi</label>
+                    <input type="search" id="txSearch" class="search-input" placeholder="ID transaksi, pelanggan, barang..." />
                   </div>
                   <div class="field">
-                    <label for="saleHour">Jam Transaksi</label>
-                    <select id="saleHour" required></select>
+                    <label for="txDateFrom">Dari Tanggal</label>
+                    <input type="date" id="txDateFrom" class="filter-date" />
                   </div>
+                  <div class="field">
+                    <label for="txDateTo">Sampai Tanggal</label>
+                    <input type="date" id="txDateTo" class="filter-date" />
+                  </div>
+                  <div class="field">
+                    <label for="txFilterStatus">Status</label>
+                    <select id="txFilterStatus" class="filter-select">
+                      <option value="all">Semua Status</option>
+                      <option value="Lunas">Lunas</option>
+                      <option value="Belum Lunas">Belum Lunas</option>
+                      <option value="Dibatalkan">Dibatalkan</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="txFilterPay">Pembayaran</label>
+                    <select id="txFilterPay" class="filter-select">
+                      <option value="all">Semua Metode</option>
+                      <option value="Tunai">Tunai</option>
+                      <option value="Transfer">Transfer</option>
+                      <option value="QRIS">QRIS</option>
+                    </select>
+                  </div>
+                  <button type="button" id="btnResetTxFilter" class="btn btn-ghost">Reset Filter</button>
                 </div>
-
-                <div class="receipt-box">
-                  <div class="receipt-row">
-                    <span>Stok saat ini</span>
-                    <strong id="calcStock">-</strong>
-                  </div>
-                  <div class="receipt-row">
-                    <span>Sisa setelah laku</span>
-                    <strong id="calcRemain">-</strong>
-                  </div>
-                  <div class="receipt-divider"></div>
-                  <div class="receipt-row">
-                    <span>Total bayar</span>
-                    <strong class="receipt-total" id="calcRevenue">Rp0</strong>
-                  </div>
-                  <div class="receipt-row">
-                    <span>Estimasi laba</span>
-                    <strong class="receipt-profit" id="calcProfit">Rp0</strong>
-                  </div>
-                </div>
-
-                <button type="submit" class="btn btn-primary btn-full" id="btnSubmitSale">Simpan Transaksi</button>
-              </form>
+              </div>
             </div>
 
             <div class="card">
               <div class="card-head">
                 <div>
-                  <!-- #refund (pengembalian barang) -->
-                  <h3>Riwayat Penjualan</h3> 
-                  <p class="card-sub" id="salesCountLabel">0 transaksi</p>
+                  <h3>Daftar Transaksi Penjualan</h3>
+                  <p class="card-sub" id="txCountLabel">0 transaksi ditampilkan</p>
                 </div>
-                <span class="mono-tag" id="salesTotalTag">Total: 0 pcs</span>
               </div>
               <div class="table-wrap">
                 <table class="tbl">
                   <thead>
                     <tr>
-                      <th>No</th>
-                      <th>Jam</th>
-                      <th>Nama Barang</th>
-                      <th class="num">Qty</th>
-                      <th class="num">Omzet</th>
-                      <th class="num">Laba</th>
+                      <th>ID Transaksi</th>
+                      <th>Tanggal</th>
+                      <th>Pelanggan</th>
+                      <th>Total Produk</th>
+                      <th class="num">Total Harga</th>
+                      <th>Pembayaran</th>
+                      <th>Status</th>
+                      <th class="num">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody id="fullSalesBody"></tbody>
+                  <tbody id="txTableBody"></tbody>
                 </table>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-      </div>
-    </main>
+          <!-- ================================================= -->
+          <!-- 4. MANAJEMEN PELANGGAN (MANAGER)                  -->
+          <!-- ================================================= -->
+          <section id="page-pelanggan" class="page">
+            <div class="page-header">
+              <div>
+                <h2 class="page-heading">Manajemen Pelanggan</h2>
+                <p class="page-meta">Kelola data pembeli, riwayat belanja, dan status keanggotaan member.</p>
+              </div>
+            </div>
+
+            <div class="workspace-grid">
+              <div class="card sticky-panel">
+                <div class="card-head">
+                  <h3 id="custFormTitle">Tambah Pelanggan</h3>
+                </div>
+                <form id="formCustomer" class="card-body form-stack">
+                  <input type="hidden" id="custEditId" value="" />
+                  <div class="field">
+                    <label for="custName">Nama Pelanggan</label>
+                    <input type="text" id="custName" placeholder="Nama lengkap pembeli" required />
+                  </div>
+                  <div class="field-2">
+                    <div class="field">
+                      <label for="custPhone">No. HP / WhatsApp</label>
+                      <input type="text" id="custPhone" placeholder="0812-xxxx-xxxx" required />
+                    </div>
+                    <div class="field">
+                      <label for="custIsMember">Status Member</label>
+                      <select id="custIsMember">
+                        <option value="true">Member</option>
+                        <option value="false">Non-Member</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="custEmail">Email (Opsional)</label>
+                    <input type="email" id="custEmail" placeholder="email@contoh.com" />
+                  </div>
+                  <div class="field">
+                    <label for="custAddress">Alamat (Opsional)</label>
+                    <textarea id="custAddress" rows="2" placeholder="Alamat domisili"></textarea>
+                  </div>
+                  <div class="action-group" style="justify-content:stretch">
+                    <button type="submit" id="btnSubmitCust" class="btn btn-primary btn-full">Simpan Pelanggan</button>
+                    <button type="button" id="btnCancelCustEdit" class="btn btn-outline hidden">Batal</button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h3>Daftar Pelanggan</h3>
+                    <p class="card-sub" id="custCountLabel">0 pelanggan terdaftar</p>
+                  </div>
+                  <div class="filter-bar">
+                    <input type="search" id="custSearch" class="search-input" placeholder="Cari ID, nama, atau No. HP..." />
+                    <select id="custFilterType" class="filter-select">
+                      <option value="all">Semua Pelanggan</option>
+                      <option value="member">Member</option>
+                      <option value="nonmember">Non-Member</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>ID</th>
+                        <th>Nama &amp; Kontak</th>
+                        <th>Keanggotaan</th>
+                        <th class="num">Transaksi</th>
+                        <th class="num">Total Belanja</th>
+                        <th class="num">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="custTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ================================================= -->
+          <!-- 5. MEMBERSHIP & REWARD (MANAGER)                  -->
+          <!-- ================================================= -->
+          <section id="page-membership" class="page">
+            <div class="page-header">
+              <div>
+                <h2 class="page-heading">Membership &amp; Reward</h2>
+                <p class="page-meta">Tier loyalitas Silver, Gold, Platinum, saldo poin member, dan penukaran hadiah.</p>
+              </div>
+            </div>
+
+            <div class="metrics-grid-3" id="tierSummaryCards"></div>
+
+            <div class="two-col section-gap">
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h3>Daftar Member &amp; Saldo Poin</h3>
+                    <p class="card-sub">1 poin didapat setiap belanja Rp10.000 (transaksi Lunas)</p>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Member</th>
+                        <th>Tier</th>
+                        <th class="num">Total Belanja</th>
+                        <th class="num">Saldo Poin</th>
+                      </tr>
+                    </thead>
+                    <tbody id="memberListBody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h3>Tukar Poin (Redeem Reward)</h3>
+                    <p class="card-sub">Tukarkan saldo poin member dengan katalog hadiah</p>
+                  </div>
+                </div>
+                <form id="formRedeem" class="card-body form-stack">
+                  <div class="field">
+                    <label for="redeemMember">Pilih Member</label>
+                    <select id="redeemMember" required></select>
+                  </div>
+                  <div class="field">
+                    <label for="redeemReward">Pilih Reward</label>
+                    <select id="redeemReward" required></select>
+                  </div>
+                  <div class="receipt-box">
+                    <div class="receipt-row"><span>Saldo Poin Member</span><strong id="redeemCustPts">0 poin</strong></div>
+                    <div class="receipt-row"><span>Poin Dibutuhkan</span><strong id="redeemReqPts">0 poin</strong></div>
+                    <div class="receipt-row"><span>Sisa Poin</span><strong id="redeemRemainPts">-</strong></div>
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-full">Proses Penukaran Poin</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h3>Katalog Reward</h3>
+                    <p class="card-sub">Tambah atau kelola hadiah yang dapat ditukar</p>
+                  </div>
+                </div>
+                <form id="formAddReward" class="card-body form-stack">
+                  <div class="field-2">
+                    <div class="field">
+                      <label for="rewName">Nama Reward</label>
+                      <input type="text" id="rewName" placeholder="Voucher Belanja Rp25.000" required />
+                    </div>
+                    <div class="field">
+                      <label for="rewPoints">Poin Dibutuhkan</label>
+                      <input type="number" id="rewPoints" min="10" step="10" placeholder="200" required />
+                    </div>
+                  </div>
+                  <div class="field-2">
+                    <div class="field">
+                      <label for="rewDesc">Keterangan</label>
+                      <input type="text" id="rewDesc" placeholder="Berlaku untuk semua produk" required />
+                    </div>
+                    <div class="field">
+                      <label for="rewStock">Stok Hadiah</label>
+                      <input type="number" id="rewStock" min="1" value="20" required />
+                    </div>
+                  </div>
+                  <button type="submit" class="btn btn-outline btn-full">+ Tambah Reward</button>
+                </form>
+                <div class="table-wrap" style="border-top:1px solid var(--border)">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Reward</th>
+                        <th class="num">Poin</th>
+                        <th class="num">Stok</th>
+                        <th class="num">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="rewardCatalogBody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h3>Riwayat Penukaran Reward</h3>
+                    <p class="card-sub">Catatan klaim hadiah oleh member</p>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Tanggal</th>
+                        <th>Member</th>
+                        <th>Reward</th>
+                        <th class="num">Poin</th>
+                      </tr>
+                    </thead>
+                    <tbody id="redeemHistoryBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ================================================= -->
+          <!-- 6. PROMOSI & DISKON (MANAGER)                     -->
+          <!-- ================================================= -->
+          <section id="page-promosi" class="page">
+            <div class="page-header">
+              <div>
+                <h2 class="page-heading">Promosi &amp; Diskon</h2>
+                <p class="page-meta">Buat kode promo yang otomatis dapat dipilih di kasir saat membuat transaksi.</p>
+              </div>
+            </div>
+
+            <div class="workspace-grid">
+              <div class="card sticky-panel">
+                <div class="card-head"><h3>Tambah Promo Baru</h3></div>
+                <form id="formPromo" class="card-body form-stack">
+                  <div class="field">
+                    <label for="promoName">Nama Promo</label>
+                    <input type="text" id="promoName" placeholder="Contoh: Diskon Akhir Pekan 10%" required />
+                  </div>
+                  <div class="field-2">
+                    <div class="field">
+                      <label for="promoCode">Kode Promo</label>
+                      <input type="text" id="promoCode" placeholder="HEMAT10" style="text-transform:uppercase" required />
+                    </div>
+                    <div class="field">
+                      <label for="promoType">Tipe Diskon</label>
+                      <select id="promoType">
+                        <option value="Persen">Persen (%)</option>
+                        <option value="Nominal">Nominal (Rp)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="field-2">
+                    <div class="field">
+                      <label for="promoValue">Nilai Diskon</label>
+                      <input type="number" id="promoValue" min="1" placeholder="10" required />
+                    </div>
+                    <div class="field">
+                      <label for="promoMinSpend">Min. Belanja (Rp)</label>
+                      <input type="number" id="promoMinSpend" min="0" step="1000" value="30000" required />
+                    </div>
+                  </div>
+                  <div class="field-2">
+                    <div class="field">
+                      <label for="promoStart">Tanggal Mulai</label>
+                      <input type="date" id="promoStart" required />
+                    </div>
+                    <div class="field">
+                      <label for="promoEnd">Tanggal Berakhir</label>
+                      <input type="date" id="promoEnd" required />
+                    </div>
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-full">Simpan Promo</button>
+                </form>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h3>Daftar Promosi &amp; Voucher</h3>
+                    <p class="card-sub" id="promoCountLabel">0 promo terdaftar</p>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Kode</th>
+                        <th>Nama &amp; Periode</th>
+                        <th>Diskon</th>
+                        <th class="num">Min. Belanja</th>
+                        <th>Status</th>
+                        <th class="num">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="promoTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ================================================= -->
+          <!-- 7. ANALISIS & LAPORAN PENJUALAN (MANAGER)         -->
+          <!-- ================================================= -->
+          <section id="page-analisis-laporan" class="page">
+            <div class="page-header">
+              <div>
+                <h2 class="page-heading">Analisis &amp; Laporan Penjualan</h2>
+                <p class="page-meta">Grafik performa penjualan, estimasi laba, serta laporan siap cetak atau export CSV.</p>
+              </div>
+              <div class="sub-tabs no-print">
+                <button type="button" class="sub-tab active" data-al-tab="analisis">Analisis Penjualan</button>
+                <button type="button" class="sub-tab" data-al-tab="laporan">Laporan Penjualan</button>
+              </div>
+            </div>
+
+            <!-- SUB-TAB 1: ANALISIS -->
+            <div id="alTabAnalisis">
+              <div class="two-col section-gap">
+                <div class="card">
+                  <div class="card-head">
+                    <div>
+                      <h3>Tren Pendapatan Harian</h3>
+                      <p class="card-sub">Transaksi berstatus Lunas</p>
+                    </div>
+                  </div>
+                  <div class="card-body"><div class="chart-box"><canvas id="anTrendChart"></canvas></div></div>
+                </div>
+
+                <div class="card">
+                  <div class="card-head">
+                    <div>
+                      <h3>Performa per Kategori Produk</h3>
+                      <p class="card-sub">Kontribusi omzet per kelompok barang</p>
+                    </div>
+                  </div>
+                  <div class="card-body"><div class="chart-box"><canvas id="anCatChart"></canvas></div></div>
+                </div>
+              </div>
+
+              <div class="two-col">
+                <div class="card">
+                  <div class="card-head">
+                    <div>
+                      <h3>Distribusi Metode Pembayaran</h3>
+                      <p class="card-sub">Tunai, Transfer, dan QRIS (Lunas)</p>
+                    </div>
+                  </div>
+                  <div class="card-body"><div class="chart-box"><canvas id="anPayChart"></canvas></div></div>
+                </div>
+
+                <div class="card">
+                  <div class="card-head">
+                    <div>
+                      <h3>Peringkat Produk Terlaris</h3>
+                      <p class="card-sub">Berdasarkan unit terjual dari transaksi Lunas</p>
+                    </div>
+                  </div>
+                  <div class="table-wrap">
+                    <table class="tbl">
+                      <thead>
+                        <tr>
+                          <th>#</th>
+                          <th>Produk</th>
+                          <th>Kategori</th>
+                          <th class="num">Terjual</th>
+                          <th class="num">Omzet</th>
+                        </tr>
+                      </thead>
+                      <tbody id="anTopProdBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SUB-TAB 2: LAPORAN -->
+            <div id="alTabLaporan" class="hidden">
+              <div class="card section-gap no-print">
+                <div class="card-body">
+                  <div class="filter-bar" style="justify-content:space-between">
+                    <div class="filter-bar">
+                      <div class="field">
+                        <label for="repDateFrom">Dari Tanggal</label>
+                        <input type="date" id="repDateFrom" class="filter-date" />
+                      </div>
+                      <div class="field">
+                        <label for="repDateTo">Sampai Tanggal</label>
+                        <input type="date" id="repDateTo" class="filter-date" />
+                      </div>
+                      <div class="field">
+                        <label for="repStatus">Status Transaksi</label>
+                        <select id="repStatus" class="filter-select">
+                          <option value="all">Semua Status</option>
+                          <option value="Lunas">Lunas</option>
+                          <option value="Belum Lunas">Belum Lunas</option>
+                          <option value="Dibatalkan">Dibatalkan</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="page-actions">
+                      <button type="button" id="btnExportCsv" class="btn btn-outline">Export CSV</button>
+                      <button type="button" id="btnPrintReport" class="btn btn-primary">Cetak Laporan</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="metrics-grid-4">
+                <div class="metric-card metric-highlight">
+                  <span class="metric-label">Omzet Lunas</span>
+                  <strong class="metric-num" id="repOmzetLunas">Rp0</strong>
+                  <span class="metric-foot" id="repLabaFoot">Estimasi laba: Rp0 (margin 0%)</span>
+                </div>
+                <div class="metric-card">
+                  <span class="metric-label">Jumlah Transaksi</span>
+                  <strong class="metric-num" id="repTxTotal">0</strong>
+                  <span class="metric-foot" id="repTxBreakdown">0 Lunas · 0 Belum · 0 Batal</span>
+                </div>
+                <div class="metric-card">
+                  <span class="metric-label">Total Produk Terjual</span>
+                  <strong class="metric-num" id="repTotalItems">0 pcs</strong>
+                  <span class="metric-foot">Dari transaksi Lunas</span>
+                </div>
+                <div class="metric-card">
+                  <span class="metric-label">Total Diskon</span>
+                  <strong class="metric-num" id="repTotalDisc">Rp0</strong>
+                  <span class="metric-foot">Potongan promo periode ini</span>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h3>Tabel Laporan Penjualan</h3>
+                    <p class="card-sub" id="repPeriodLabel">Menampilkan seluruh periode</p>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>ID Transaksi</th>
+                        <th>Tanggal</th>
+                        <th>Pelanggan</th>
+                        <th>Kasir</th>
+                        <th>Total Produk</th>
+                        <th>Pembayaran</th>
+                        <th class="num">Diskon</th>
+                        <th class="num">Total Harga</th>
+                        <th class="num">Laba</th>
+                        <th>Status</th>
+                        <th class="num no-print">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="repTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ================================================= -->
+          <!-- 8. KASIR: CEK KATALOG & STOK                      -->
+          <!-- ================================================= -->
+          <section id="page-kasir-katalog" class="page">
+            <div class="page-header">
+              <div>
+                <h2 class="page-heading">Cek Katalog &amp; Stok</h2>
+                <p class="page-meta">Cek harga jual, sisa stok di toko, kadaluarsa, dan kabari Manager kalau ada barang mau habis.</p>
+              </div>
+              <div class="page-actions">
+                <button type="button" id="btnKasirAlertFromKat" class="btn btn-outline">Kirim Pengingat Stok</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Produk Aktif Siap Jual</h3>
+                  <p class="card-sub" id="kasirKatCountLabel">0 produk aktif</p>
+                </div>
+                <div class="filter-bar">
+                  <input type="search" id="kasirKatSearch" class="search-input" placeholder="Cari ID, nama barang..." />
+                  <select id="kasirKatCat" class="filter-select">
+                    <option value="all">Semua Kategori</option>
+                    <option value="Minuman">Minuman</option>
+                    <option value="Makanan & Mi">Makanan &amp; Mi</option>
+                    <option value="Camilan">Camilan</option>
+                    <option value="Kebutuhan Harian">Kebutuhan Harian</option>
+                    <option value="Perawatan Diri">Perawatan Diri</option>
+                    <option value="Elektronik Ringan">Elektronik Ringan</option>
+                  </select>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="tbl">
+                  <thead>
+                    <tr>
+                      <th>ID Produk</th>
+                      <th>Nama Produk</th>
+                      <th>Kategori</th>
+                      <th class="num">Harga Jual</th>
+                      <th class="num">Stok</th>
+                      <th>Kadaluarsa</th>
+                      <th class="num">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="kasirKatBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- ================================================= -->
+          <!-- 9. KASIR: MEMBER & TUKAR POIN                     -->
+          <!-- ================================================= -->
+          <section id="page-kasir-member" class="page">
+            <div class="page-header">
+              <div>
+                <h2 class="page-heading">Member &amp; Tukar Poin Kasir</h2>
+                <p class="page-meta">Daftarkan pelanggan baru dengan cepat, cek saldo poin member, dan proses penukaran hadiah di kasir.</p>
+              </div>
+            </div>
+
+            <div class="workspace-grid">
+              <div class="form-stack sticky-panel">
+                <div class="card">
+                  <div class="card-head"><h3>Daftar Pelanggan / Member Baru</h3></div>
+                  <form id="formKasirQuickCust" class="card-body form-stack">
+                    <div class="field">
+                      <label for="kqName">Nama Lengkap</label>
+                      <input type="text" id="kqName" placeholder="Nama pembeli" required />
+                    </div>
+                    <div class="field-2">
+                      <div class="field">
+                        <label for="kqPhone">No. HP</label>
+                        <input type="text" id="kqPhone" placeholder="0812-xxxx-xxxx" required />
+                      </div>
+                      <div class="field">
+                        <label for="kqIsMember">Keanggotaan</label>
+                        <select id="kqIsMember">
+                          <option value="true">Member</option>
+                          <option value="false">Non-Member</option>
+                        </select>
+                      </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">+ Daftarkan Pelanggan</button>
+                  </form>
+                </div>
+
+                <div class="card">
+                  <div class="card-head"><h3>Tukar Poin di Kasir</h3></div>
+                  <form id="formKasirRedeem" class="card-body form-stack">
+                    <div class="field">
+                      <label for="krMember">Pilih Member</label>
+                      <select id="krMember" required></select>
+                    </div>
+                    <div class="field">
+                      <label for="krReward">Pilih Reward</label>
+                      <select id="krReward" required></select>
+                    </div>
+                    <div class="receipt-box">
+                      <div class="receipt-row"><span>Saldo Poin</span><strong id="krCustPts">0 poin</strong></div>
+                      <div class="receipt-row"><span>Dibutuhkan</span><strong id="krReqPts">0 poin</strong></div>
+                      <div class="receipt-row"><span>Sisa Poin</span><strong id="krRemainPts">-</strong></div>
+                    </div>
+                    <button type="submit" class="btn btn-outline btn-full">Proses Tukar Poin</button>
+                  </form>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h3>Daftar Pelanggan &amp; Saldo Poin</h3>
+                    <p class="card-sub" id="kasirMemCountLabel">0 pelanggan terdaftar</p>
+                  </div>
+                  <input type="search" id="kasirMemSearch" class="search-input" placeholder="Cari nama, ID, atau No. HP..." />
+                </div>
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>ID</th>
+                        <th>Nama &amp; HP</th>
+                        <th>Status / Tier</th>
+                        <th class="num">Total Belanja</th>
+                        <th class="num">Saldo Poin</th>
+                      </tr>
+                    </thead>
+                    <tbody id="kasirMemBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ================================================= -->
+          <!-- 10. KASIR: INFO PROMO BERLAKU                     -->
+          <!-- ================================================= -->
+          <section id="page-kasir-promo" class="page">
+            <div class="page-header">
+              <div>
+                <h2 class="page-heading">Promosi &amp; Diskon Berlaku</h2>
+                <p class="page-meta">Daftar kode promo aktif yang dapat diterapkan pada transaksi penjualan.</p>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Promo Aktif Saat Ini</h3>
+                  <p class="card-sub" id="kasirPromoCountLabel">0 promo aktif</p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="tbl">
+                  <thead>
+                    <tr>
+                      <th>Kode Promo</th>
+                      <th>Nama Promo</th>
+                      <th>Potongan</th>
+                      <th class="num">Min. Belanja</th>
+                      <th>Masa Berlaku</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="kasirPromoBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </main>
+    </div>
   </div>
 
-  <!-- NOTIFIKASI -->
+  <!-- ===================================================== -->
+  <!-- MODAL: TAMBAH / EDIT PRODUK                           -->
+  <!-- ===================================================== -->
+  <div id="productModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <h3 id="prodModalTitle">Tambah Produk Baru</h3>
+        <button type="button" class="modal-close" data-close-modal="productModal">&times;</button>
+      </div>
+      <form id="formProduct">
+        <div class="modal-body form-stack">
+          <input type="hidden" id="prodEditMode" value="" />
+
+          <div class="field-2">
+            <div class="field">
+              <label for="prodId">ID Produk</label>
+              <input type="text" id="prodId" placeholder="PRD-009" style="text-transform:uppercase" required />
+            </div>
+            <div class="field">
+              <label for="prodStatus">Status Produk</label>
+              <select id="prodStatus" required>
+                <option value="Aktif">Aktif</option>
+                <option value="Tidak Aktif">Tidak Aktif</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-2">
+            <div class="field">
+              <label for="prodName">Nama Produk</label>
+              <input type="text" id="prodName" placeholder="Contoh: Teh Pucuk Harum 350ml" required />
+            </div>
+            <div class="field">
+              <label for="prodCategory">Kategori</label>
+              <select id="prodCategory" required>
+                <option value="Minuman">Minuman</option>
+                <option value="Makanan & Mi">Makanan &amp; Mi</option>
+                <option value="Camilan">Camilan</option>
+                <option value="Kebutuhan Harian">Kebutuhan Harian</option>
+                <option value="Perawatan Diri">Perawatan Diri</option>
+                <option value="Elektronik Ringan">Elektronik Ringan</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-2">
+            <div class="field">
+              <label for="prodCost">Harga Modal (Rp)</label>
+              <input type="number" id="prodCost" min="0" step="100" placeholder="3000" required />
+            </div>
+            <div class="field">
+              <label for="prodPrice">Harga Jual (Rp)</label>
+              <input type="number" id="prodPrice" min="0" step="100" placeholder="5000" required />
+            </div>
+          </div>
+
+          <div class="field-2">
+            <div class="field">
+              <label for="prodStock">Stok Tersedia (pcs)</label>
+              <input type="number" id="prodStock" min="0" value="20" required />
+            </div>
+            <div class="field">
+              <label for="prodExpiry">Tanggal Kadaluarsa</label>
+              <input type="date" id="prodExpiry" />
+              <span class="field-hint">Kosongkan jika barang tidak memiliki masa kadaluarsa.</span>
+            </div>
+          </div>
+
+          <div class="field-hint" id="prodMarginHint">Estimasi laba per pcs: Rp0 (margin 0%)</div>
+
+          <div class="field">
+            <label for="prodDesc">Deskripsi Produk</label>
+            <textarea id="prodDesc" rows="2" placeholder="Keterangan singkat produk"></textarea>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline" data-close-modal="productModal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Produk</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- MODAL: DETAIL PRODUK                                  -->
+  <!-- ===================================================== -->
+  <div id="productDetailModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Detail Produk</h3>
+        <button type="button" class="modal-close" data-close-modal="productDetailModal">&times;</button>
+      </div>
+      <div class="modal-body" id="productDetailBody"></div>
+      <div class="modal-foot">
+        <button type="button" id="btnDetailToEditProd" class="btn btn-outline">Edit Produk</button>
+        <button type="button" class="btn btn-primary" data-close-modal="productDetailModal">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- MODAL: TAMBAH / EDIT TRANSAKSI                        -->
+  <!-- ===================================================== -->
+  <div id="txModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <h3 id="txModalTitle">Tambah Transaksi Baru</h3>
+        <button type="button" class="modal-close" data-close-modal="txModal">&times;</button>
+      </div>
+      <form id="formTx">
+        <div class="modal-body form-stack">
+          <input type="hidden" id="txEditId" value="" />
+          <div id="txEditRuleBanner" class="info-banner hidden"></div>
+
+          <div class="field-2">
+            <div class="field">
+              <label for="txDate">Tanggal Transaksi</label>
+              <input type="date" id="txDate" required />
+            </div>
+            <div class="field">
+              <label for="txCustomer">Pelanggan</label>
+              <select id="txCustomer"></select>
+            </div>
+          </div>
+
+          <div id="txItemsSection" class="form-stack">
+            <div class="field">
+              <label>Tambah Barang ke Keranjang</label>
+              <div class="input-row">
+                <select id="txAddProduct"></select>
+                <input type="number" id="txAddQty" min="1" value="1" style="max-width:80px" />
+                <button type="button" id="btnTxAddItem" class="btn btn-outline">+ Tambah</button>
+              </div>
+            </div>
+            <div id="txCartBox" class="cart-list"></div>
+          </div>
+
+          <div class="field-3">
+            <div class="field">
+              <label for="txPromo">Kode Promo</label>
+              <select id="txPromo"></select>
+            </div>
+            <div class="field">
+              <label for="txPayment">Metode Pembayaran</label>
+              <select id="txPayment" required>
+                <option value="Tunai">Tunai</option>
+                <option value="Transfer">Transfer</option>
+                <option value="QRIS">QRIS</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="txStatus">Status Pembayaran</label>
+              <select id="txStatus" required>
+                <option value="Lunas">Lunas</option>
+                <option value="Belum Lunas">Belum Lunas</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="txCashBox" class="cash-box">
+            <div class="field-2" style="align-items:end">
+              <div class="field">
+                <label for="txCashReceived">Uang Diterima Tunai (Rp)</label>
+                <input type="number" id="txCashReceived" min="0" step="500" placeholder="Kosongkan = uang pas" />
+              </div>
+              <div class="field">
+                <label>Nominal Cepat</label>
+                <div class="quick-cash-row">
+                  <button type="button" class="cash-chip" data-cash-preset="exact">Pas</button>
+                  <button type="button" class="cash-chip" data-cash-preset="20000">20rb</button>
+                  <button type="button" class="cash-chip" data-cash-preset="50000">50rb</button>
+                  <button type="button" class="cash-chip" data-cash-preset="100000">100rb</button>
+                </div>
+              </div>
+            </div>
+            <div class="field-hint" id="txCashHint">Kembalian otomatis dihitung dan dicetak pada struk.</div>
+          </div>
+
+          <div class="field">
+            <label for="txNote">Catatan (Opsional)</label>
+            <input type="text" id="txNote" placeholder="Catatan tambahan transaksi" />
+          </div>
+
+          <div class="receipt-box">
+            <div class="receipt-row"><span>Subtotal</span><strong id="txCalcSub">Rp0</strong></div>
+            <div class="receipt-row"><span>Diskon Promo</span><strong class="text-maroon" id="txCalcDisc">-Rp0</strong></div>
+            <div class="receipt-divider"></div>
+            <div class="receipt-row"><span>Total Bayar</span><strong class="text-green" style="font-size:15px" id="txCalcTotal">Rp0</strong></div>
+            <div id="txCashSummaryRows" class="form-stack" style="gap:5px;margin-top:3px">
+              <div class="receipt-row"><span>Uang Diterima</span><strong id="txCalcPaid">Rp0</strong></div>
+              <div class="receipt-row"><span>Kembalian</span><strong id="txCalcChange">Rp0</strong></div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline" data-close-modal="txModal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Transaksi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- MODAL: DETAIL & STRUK TRANSAKSI                       -->
+  <!-- ===================================================== -->
+  <div id="txDetailModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <h3>Detail &amp; Struk Transaksi</h3>
+        <button type="button" class="modal-close" data-close-modal="txDetailModal">&times;</button>
+      </div>
+      <div class="modal-body" id="txDetailBody"></div>
+      <div class="modal-foot">
+        <button type="button" id="btnPrintStruk" class="btn btn-outline">Cetak Struk</button>
+        <button type="button" class="btn btn-primary" data-close-modal="txDetailModal">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- MODAL: UBAH STATUS PEMBAYARAN                         -->
+  <!-- ===================================================== -->
+  <div id="txStatusModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Ubah Status Pembayaran</h3>
+        <button type="button" class="modal-close" data-close-modal="txStatusModal">&times;</button>
+      </div>
+      <form id="formChangeStatus">
+        <div class="modal-body form-stack">
+          <input type="hidden" id="statusTxId" value="" />
+          <div class="info-banner" id="statusTxInfo">-</div>
+          <div class="field">
+            <label for="newTxStatus">Status Baru</label>
+            <select id="newTxStatus" required>
+              <option value="Lunas">Lunas</option>
+              <option value="Belum Lunas">Belum Lunas</option>
+            </select>
+          </div>
+          <p class="field-hint">Mengubah ke Lunas akan menghitung pendapatan &amp; menambah poin member otomatis.</p>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline" data-close-modal="txStatusModal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Status</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- MODAL: BATALKAN TRANSAKSI                             -->
+  <!-- ===================================================== -->
+  <div id="txCancelModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Batalkan Transaksi</h3>
+        <button type="button" class="modal-close" data-close-modal="txCancelModal">&times;</button>
+      </div>
+      <form id="formCancelTx">
+        <div class="modal-body form-stack">
+          <input type="hidden" id="cancelTxId" value="" />
+          <div class="cancel-box" id="cancelTxInfo">-</div>
+          <div class="field">
+            <label for="cancelReason">Alasan Pembatalan (Wajib)</label>
+            <textarea id="cancelReason" rows="3" placeholder="Tuliskan alasan pembatalan transaksi..." required></textarea>
+          </div>
+          <p class="field-hint">Stok barang akan dikembalikan otomatis dan transaksi yang dibatalkan tidak bisa diedit lagi.</p>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline" data-close-modal="txCancelModal">Kembali</button>
+          <button type="submit" class="btn btn-primary">Konfirmasi Pembatalan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- MODAL: KASIR KIRIM PENGINGAT STOK KE MANAGER          -->
+  <!-- ===================================================== -->
+  <div id="kasirAlertModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Ingatkan Manager — Stok Mau Habis</h3>
+        <button type="button" class="modal-close" data-close-modal="kasirAlertModal">&times;</button>
+      </div>
+      <form id="formKasirAlert">
+        <div class="modal-body form-stack">
+          <div class="field">
+            <label for="alertProdSelect">Pilih Barang</label>
+            <select id="alertProdSelect" required></select>
+          </div>
+          <div class="receipt-box">
+            <div class="receipt-row"><span>Sisa Stok Sekarang</span><strong id="alertProdStockInfo">-</strong></div>
+            <div class="receipt-row"><span>Tanggal Kadaluarsa</span><strong id="alertProdExpiryInfo">-</strong></div>
+            <div class="receipt-row"><span>Dilaporkan Oleh</span><strong id="alertKasirNameInfo">-</strong></div>
+          </div>
+          <div class="field">
+            <label for="alertNoteInput">Catatan untuk Manager (Opsional)</label>
+            <textarea id="alertNoteInput" rows="3" placeholder="Contoh: Di rak depan tinggal 3 pcs, hari ini lagi banyak dicari."></textarea>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline" data-close-modal="kasirAlertModal">Batal</button>
+          <button type="submit" class="btn btn-primary">Kirim ke Manager</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- MODAL POP-UP: NOTIFIKASI STOK DARI KASIR (MANAGER)    -->
+  <!-- ===================================================== -->
+  <div id="managerAlertModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <div>
+          <h3>Pengingat Stok dari Kasir</h3>
+          <p class="card-sub" id="managerAlertSub">Laporan barang mau habis yang perlu segera direstock</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="managerAlertModal">&times;</button>
+      </div>
+      <div class="modal-body form-stack" id="managerAlertList"></div>
+      <div class="modal-foot" style="justify-content:space-between">
+        <button type="button" id="btnResolveAllAlerts" class="btn btn-ghost">Tandai Semua Selesai</button>
+        <button type="button" class="btn btn-primary" data-close-modal="managerAlertModal">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- MODAL KONFIRMASI UMUM                                 -->
+  <!-- ===================================================== -->
+  <div id="confirmModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="confirmTitle">Konfirmasi</h3>
+        <button type="button" class="modal-close" data-close-modal="confirmModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" style="color:var(--ink-secondary)"></p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" data-close-modal="confirmModal">Batal</button>
+        <button type="button" id="btnConfirmOk" class="btn btn-primary">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFIKASI -->
   <div id="notifBar" class="notif-bar" role="status" aria-live="polite"></div>
 
+  <!-- Script Terpisah -->
   <script src="script.js"></script>
 </body>
 </html>
